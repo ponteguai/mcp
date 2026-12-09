@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
+
+## [0.1.0] - 2026-12-09
+
+### Added
+
+- **Release automation**: `release-pr.yml` opens/updates the `dev` → `main` release PR from the top `CHANGELOG.md` entry, `release.yml` tags `vX.Y.Z` and publishes the GitHub release when `package.json` changes on `main`, and `scripts/check-release.mjs` (also the CI job "Version & CHANGELOG" on PRs to `main`) fails when `package.json`, the top changelog entry and the release tags disagree. `.github/copilot-instructions.md` documents the conventions.
+- The MCP server reports the `version` of `package.json` (it used to be hard-coded as `0.1.0`).
+- Store **test mode**: `get_store` returns `testMode` (and a `testModeNote` when true), the generated client's `StoreProfile` has `testMode`, `CheckoutResult` and `PublicOrder` have `isTest`, and the checkout, order-tracking, overview and design-checklist guides tell the page to show a visible test-mode notice.
+- Quality tooling: ESLint 9 (flat config, type-aware typescript-eslint), `pnpm lint` / `pnpm lint:fix`.
+- `pnpm test:coverage` (Node's built-in coverage: text table + `coverage/lcov.info`), thresholds enforced in CI only.
+- GitHub Actions: CI (typecheck, lint, tests + coverage artifact, Docker build and `/health` smoke test), CodeQL,
+  Dependabot, pull request template.
+- Multi-stage `Dockerfile` (non-root, production dependencies only, `tini`, health check, HTTP mode on port 3100) and
+  `.dockerignore`.
+- `SECURITY.md` and this changelog.
+- `list_products` reports the total of matching products (a second text block built from the API's `X-Total-Count`, omitted when the
+  header is absent); `StorefrontApi.listProductsPage()`; the generated client has `listProductsPage()` returning `{ items, total }`
+  (`total` is `null` without the header); the catalog guide explains the header.
+
+### Changed
+
+- The CORS guide and README no longer list `<store-slug>.<platform domain>`: the platform removed subdomain stores (stores live at `<platform domain>/<slug>` or on a custom domain).
+- The deployment guide describes how custom domains are set up now (the dashboard lists the DNS records: CNAME for a subdomain, A for a root domain; HTTPS is served by the hosting platform) and says that server-side proxies share one rate-limit IP unless trusted by the platform.
+
+### Initial import
+
+Baseline import: read-only storefront tools (`get_store`, `list_products`, `get_product`, `quote_cart`, `get_api_spec`,
+`get_integration_guide`, `get_client_snippet`), stdio and stateless Streamable HTTP transports.

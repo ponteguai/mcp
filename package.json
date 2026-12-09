@@ -1,0 +1,39 @@
+{
+  "name": "ponteguai-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MCP server that lets AI tools build a store's frontend against the storefront public API",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "ponteguai-mcp": "dist/main.js"
+  },
+  "scripts": {
+    "dev": "tsx src/main.ts",
+    "dev:http": "tsx src/main.ts --http",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "start:http": "node dist/main.js --http",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test:coverage": "node scripts/coverage.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.7",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

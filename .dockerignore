@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+Dockerfile
+.dockerignore
+README.md
+CHANGELOG.md
+SECURITY.md
+scripts
+eslint.config.js
