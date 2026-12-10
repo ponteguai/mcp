@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Added
 
-- **Release automation**: `release-pr.yml` opens/updates the `dev` → `main` release PR from the top `CHANGELOG.md` entry, `release.yml` tags `vX.Y.Z` and publishes the GitHub release when `package.json` changes on `main`, and `scripts/check-release.mjs` (also the CI job "Version & CHANGELOG" on PRs to `main`) fails when `package.json`, the top changelog entry and the release tags disagree. `.github/copilot-instructions.md` documents the conventions.
+- **Release automation**: `release-pr.yml` opens/updates the `dev` → `main` release PR from the top `CHANGELOG.md` entry, `release.yml` tags `vX.Y.Z`, publishes the GitHub release and pushes the image `ghcr.io/<owner>/mcp:<version>` when `package.json` changes on `main`, and `scripts/check-release.mjs` (also the CI job "Version & CHANGELOG" on PRs to `main`) fails when `package.json`, the top changelog entry and the release tags disagree. `.github/copilot-instructions.md` documents the conventions.
 - The MCP server reports the `version` of `package.json` (it used to be hard-coded as `0.1.0`).
 - Store **test mode**: `get_store` returns `testMode` (and a `testModeNote` when true), the generated client's `StoreProfile` has `testMode`, `CheckoutResult` and `PublicOrder` have `isTest`, and the checkout, order-tracking, overview and design-checklist guides tell the page to show a visible test-mode notice.
 - Quality tooling: ESLint 9 (flat config, type-aware typescript-eslint), `pnpm lint` / `pnpm lint:fix`.
