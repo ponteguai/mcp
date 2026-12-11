@@ -98,6 +98,17 @@ export interface ShippingAddress {
   state: string;
 }
 
+/** The address of a CEP, for prefilling the shipping form (street and neighborhood are null for city-wide CEPs) */
+export interface PostalCodeAddress {
+  /** Formatted as 00000-000 */
+  postalCode: string;
+  street: string | null;
+  neighborhood: string | null;
+  city: string;
+  /** UF, e.g. PR */
+  state: string;
+}
+
 export interface CheckoutInput {
   items: CartItem[];
   customer: { name: string; email?: string; phone?: string };
@@ -225,6 +236,19 @@ export function getProduct(productId: string): Promise<Product> {
 
 export function quoteCart(items: CartItem[]): Promise<Quote> {
   return request<Quote>(storePath + '/quote', { method: 'POST', body: { items } });
+}
+
+/**
+ * The address of a CEP (8 digits, hyphen optional), to prefill the shipping form. null when the CEP is unknown (or the API
+ * is older and has no lookup): keep the form manual. 503 (lookup unavailable) throws StorefrontError like any other error.
+ */
+export async function lookupPostalCode(postalCode: string): Promise<PostalCodeAddress | null> {
+  try {
+    return await request<PostalCodeAddress>('/v1/public/postal-codes/' + encodeURIComponent(postalCode));
+  } catch (error) {
+    if (error instanceof StorefrontError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Create one key per checkout attempt and reuse it when retrying the same attempt. */

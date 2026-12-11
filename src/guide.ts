@@ -58,6 +58,7 @@ Pricing:
 \`\`\`
 - \`name\` is required and at least one of \`email\` or \`phone\` is required. Phone with country code.
 - Optional \`shippingAddress\`: \`{ recipientName, postalCode (CEP), street, number, complement?, neighborhood, city, state (UF) }\`. The recipient is often not the buyer, so let the buyer edit the recipient name. Omit it entirely for pickup at the store. Validation errors name the field (e.g. \`shippingAddress.postalCode ...\`): show them next to that input.
+- **CEP lookup** (prefill the address): when the CEP input has 8 digits, call \`GET /v1/public/postal-codes/{postalCode}\` (8 digits, hyphen optional; \`lookupPostalCode()\` in the generated client). It is not tied to a store. 200 returns \`{ postalCode: "00000-000", street | null, neighborhood | null, city, state }\`: fill street, neighborhood, city and state **only where the field is still empty** (never overwrite what the buyer typed), then move the focus to the number field. 400 means an invalid CEP (show it next to the input); 404 means an unknown CEP, or an older API without the lookup (a 404 on the route itself); 503 means the lookup is temporarily unavailable. On 404/503 (or any error) keep the form manual and let the buyer type the address: the lookup is a convenience, never a blocker for checkout.
 - Send an **\`Idempotency-Key\`** header (8-100 characters, e.g. \`crypto.randomUUID()\`). Create it once per checkout attempt and reuse it if the request is retried, so a double click or a network retry returns the same order instead of creating another one. Create a new key when the cart changes.
 - Response (201): \`{ reference, token, status, isTest, totalCents, items, checkoutUrl | null, paymentIssue | null }\`. \`isTest\` is true when the store is in test mode (\`testMode\` on \`get_store\` / the store profile): no real payment is charged, so say it on the confirmation ("pedido de teste").
   - If \`checkoutUrl\` is set, **redirect the buyer there** to pay (\`window.location.assign(checkoutUrl)\`).
@@ -108,6 +109,7 @@ Other notes:
 - Performance: lazy-load images, paginate, debounce search and quotes.
 - Privacy: collect only name and phone/e-mail; do not add trackers that receive the order token or the buyer's details.
 - Checkout flow: cart -> quote -> customer form -> checkout (Idempotency-Key) -> redirect to checkoutUrl -> order page.
+- Address form: prefill street, neighborhood, city and state from the CEP once it has 8 digits (\`lookupPostalCode()\`), without overwriting what the buyer typed, then focus the number field; on 404/503 or an older API, keep the form manual.
 - SEO for a catalog page: one product per URL with its name as the title; price in structured data if you add it.`,
 };
 

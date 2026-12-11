@@ -134,6 +134,8 @@ describe('storefront MCP server', () => {
     const checkout = await call(client, 'get_integration_guide', { topic: 'checkout' });
     assert.match(checkout.text, /Idempotency-Key/);
     assert.match(checkout.text, /token/);
+    assert.match(checkout.text, /\/v1\/public\/postal-codes\/\{postalCode\}[\s\S]*never overwrite what the buyer typed[\s\S]*number field[\s\S]*older API/);
+    assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /lookupPostalCode\(\)/);
     assert.match((await call(client, 'get_integration_guide')).text, /Never invent products/);
     const all = (await call(client, 'get_integration_guide', { topic: 'all' })).text;
     for (const topic of ['# Catalog', '# Cart', '# Checkout', '# Order tracking', '# Where the page can run (CORS)']) assert.ok(all.includes(topic), topic);

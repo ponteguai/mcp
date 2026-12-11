@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- **CEP lookup**: the generated client has `lookupPostalCode()` (`GET /v1/public/postal-codes/{postalCode}`, `null` on 404) and `PostalCodeAddress`; the checkout guide and the design checklist tell the page to prefill street, neighborhood, city and state when the CEP has 8 digits, never overwrite what the buyer typed, focus the number field and keep the form manual on 404/503 or older APIs.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
