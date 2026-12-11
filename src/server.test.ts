@@ -28,7 +28,7 @@ describe('storefront MCP server', () => {
   it('exposes the read-only tools, resources and the prompt', async () => {
     const client = await connect();
     const tools = (await client.listTools()).tools;
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['get_api_spec', 'get_client_snippet', 'get_integration_guide', 'get_product', 'get_store', 'list_products', 'quote_cart']);
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['get_api_spec', 'get_client_snippet', 'get_integration_guide', 'get_product', 'get_store', 'list_facets', 'list_products', 'quote_cart']);
     for (const tool of tools) assert.equal(tool.annotations?.readOnlyHint, true, `${tool.name} must be read-only`);
 
     assert.deepEqual((await client.listResources()).resources.map((resource) => resource.uri).sort(), ['storefront://guide', 'storefront://openapi.json']);
@@ -76,6 +76,30 @@ describe('storefront MCP server', () => {
     assert.equal(JSON.parse((await call(client, 'get_api_spec')).text).openapi, '3.1.0');
   });
 
+  it('filters products by brand and tags and lists the facets', async () => {
+    const client = await connect('minha-loja');
+    fake.requests = [];
+    const filtered = await client.callTool({ name: 'list_products', arguments: { brand: 'acme', tags: ['cabos', 'usb-c'] } });
+    assert.deepEqual(JSON.parse((filtered.content as TextContent)[0]!.text), [PRODUCT_A]);
+    assert.equal(fake.requests[0]!.url, '/v1/public/stores/minha-loja/products?brand=acme&tag=cabos&tag=usb-c');
+    const none = await client.callTool({ name: 'list_products', arguments: { brand: 'Outra' } });
+    assert.deepEqual(JSON.parse((none.content as TextContent)[0]!.text), []);
+    assert.equal((none.content as TextContent)[1]!.text, 'Showing 0 of 0 matching products (items 0-0).');
+
+    const facets = await call(client, 'list_facets');
+    assert.equal(facets.isError, false);
+    assert.deepEqual(JSON.parse(facets.text), { brands: [{ name: 'Acme', productCount: 1 }], tags: [{ name: 'cabos', productCount: 1 }, { name: 'usb-c', productCount: 1 }] });
+    assert.deepEqual([(await call(client, 'list_facets', { store: 'outra-loja' })).text], ['Not found: Store not found']);
+    assert.match((await call(client, 'list_facets', { store: 'Bad Slug' })).text, /store slug/);
+
+    fake.requests = [];
+    const tooManyTags = await client.callTool({ name: 'list_products', arguments: { tags: ['a', 'b', 'c', 'd', 'e', 'f'] } });
+    assert.equal(tooManyTags.isError, true, 'at most 5 tags');
+    assert.equal((await client.callTool({ name: 'list_products', arguments: { brand: 'x'.repeat(81) } })).isError, true);
+    assert.equal(fake.requests.length, 0, 'invalid filters never reach the API');
+    assert.match((await call(client, 'get_integration_guide', { topic: 'catalog' })).text, /\/facets[\s\S]*brand pages[\s\S]*Older deployments may not have brands and tags/);
+  });
+
   it('uses the pinned store when none is passed, and needs one otherwise', async () => {
     const pinned = await connect('minha-loja');
     assert.equal(JSON.parse((await call(pinned, 'list_products')).text).length, 1);
@@ -110,6 +134,8 @@ describe('storefront MCP server', () => {
     const checkout = await call(client, 'get_integration_guide', { topic: 'checkout' });
     assert.match(checkout.text, /Idempotency-Key/);
     assert.match(checkout.text, /token/);
+    assert.match(checkout.text, /\/v1\/public\/postal-codes\/\{postalCode\}[\s\S]*never overwrite what the buyer typed[\s\S]*number field[\s\S]*older API/);
+    assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /lookupPostalCode\(\)/);
     assert.match((await call(client, 'get_integration_guide')).text, /Never invent products/);
     const all = (await call(client, 'get_integration_guide', { topic: 'all' })).text;
     for (const topic of ['# Catalog', '# Cart', '# Checkout', '# Order tracking', '# Where the page can run (CORS)']) assert.ok(all.includes(topic), topic);

@@ -60,6 +60,13 @@ describe('generated API client', () => {
       assert.equal((await api.listProductsPage()).total, null);
       reply = { status: 200, body: [] };
       assert.equal((await api.listProductsPage()).total, null, 'no header (older API, or a browser that cannot read it)');
+      await api.listProducts({ q: 'dior', brand: 'Dior', tags: ['masculino', 'amadeirado'] });
+      assert.equal(calls.at(-1)!.url, 'https://api.example.com/v1/public/stores/minha-loja/products?q=dior&brand=Dior&tag=masculino&tag=amadeirado');
+      await api.listProductsPage({ tags: [], brand: '' });
+      assert.equal(calls.at(-1)!.url, 'https://api.example.com/v1/public/stores/minha-loja/products', 'empty filters are not sent');
+      reply = { status: 200, body: { brands: [{ name: 'Dior', productCount: 3 }], tags: [] } };
+      assert.deepEqual(await api.getFacets(), { brands: [{ name: 'Dior', productCount: 3 }], tags: [] });
+      assert.equal(calls.at(-1)!.url, 'https://api.example.com/v1/public/stores/minha-loja/facets');
       calls.length = 1;
 
       reply = { status: 201, body: { token: 't', checkoutUrl: null } };
@@ -73,6 +80,17 @@ describe('generated API client', () => {
       await assert.rejects(api.getProduct('x'), (error: { status: number; code: string; message: string }) => error.status === 404 && error.code === 'not_found' && error.message === 'Product not found');
       reply = 'offline';
       await assert.rejects(api.quoteCart([]), (error: { status: number }) => error.status === 0);
+
+      const address = { postalCode: '85851-000', street: null, neighborhood: null, city: 'Foz do Iguaçu', state: 'PR' };
+      reply = { status: 200, body: address };
+      assert.deepEqual(await api.lookupPostalCode('85851-000'), address);
+      assert.equal(calls.at(-1)!.url, 'https://api.example.com/v1/public/postal-codes/85851-000', 'not tied to the store');
+      reply = { status: 404, body: { error: { code: 'not_found', message: 'CEP not found' } } };
+      assert.equal(await api.lookupPostalCode('00000000'), null, 'unknown CEP or older API');
+      reply = { status: 503, body: { error: { code: 'unavailable', message: 'Try again later' } } };
+      await assert.rejects(api.lookupPostalCode('85851000'), (error: { status: number; name: string }) => error.status === 503 && error.name === 'StorefrontError');
+      reply = { status: 400, body: { error: { code: 'validation_error', message: 'Invalid CEP' } } };
+      await assert.rejects(api.lookupPostalCode('123'), (error: { status: number }) => error.status === 400);
 
       assert.equal(api.formatBRL(129_90).replace(/\s/g, ' '), 'R$ 129,90');
       let cart = api.addToCart([], 'a');

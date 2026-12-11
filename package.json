@@ -1,6 +1,6 @@
 {
   "name": "ponteguai-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "UNLICENSED",
   "description": "MCP server that lets AI tools build a store's frontend against the storefront public API",

@@ -45,6 +45,18 @@ describe('StorefrontApi', () => {
     fake.totalCount = '137';
   });
 
+  it('filters products by brand and tags (repeated tag params) and reads the facets', async () => {
+    assert.deepEqual(await api.listProducts('minha-loja', { query: 'acme', brand: 'ACME', tags: ['cabos', 'USB-C'] }), [PRODUCT_A]);
+    assert.deepEqual(await api.listProductsPage('minha-loja', { brand: 'Outra' }), { items: [], total: 0 });
+    assert.deepEqual(await api.facets('minha-loja'), { brands: [{ name: 'Acme', productCount: 1 }], tags: [{ name: 'cabos', productCount: 1 }, { name: 'usb-c', productCount: 1 }] });
+    assert.deepEqual(
+      fake.requests.map((request) => request.url),
+      ['/v1/public/stores/minha-loja/products?q=acme&brand=ACME&tag=cabos&tag=USB-C', '/v1/public/stores/minha-loja/products?brand=Outra', '/v1/public/stores/minha-loja/facets'],
+    );
+    await assert.rejects(api.facets('../x'), InvalidInputError);
+    await assert.rejects(api.facets('outra-loja'), (error: unknown) => error instanceof StorefrontApiError && error.status === 404);
+  });
+
   it('refuses input that could change where a request goes, without sending anything', async () => {
     for (const slug of ['../admin', 'a/b', 'Loja', 'a', 'x?y=1', 'loja%2f..', '', 'a'.repeat(50)]) {
       await assert.rejects(api.listProducts(slug), InvalidInputError, slug);

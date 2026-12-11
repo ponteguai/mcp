@@ -10,9 +10,35 @@ export interface Product {
   sku: string;
   name: string;
   description: string | null;
+  /** Null when not set; older deployments may omit it (treat missing as null) */
+  brand?: string | null;
+  /** Lowercase; older deployments may omit it (treat missing as []) */
+  tags?: string[];
   imageUrls: string[];
   priceCents: number;
   currency: 'BRL';
+}
+
+export interface FacetCount {
+  name: string;
+  productCount: number;
+}
+
+/** Brands and tags of the published products, most used first. */
+export interface Facets {
+  brands: FacetCount[];
+  tags: FacetCount[];
+}
+
+export interface ProductListOptions {
+  /** Matches the product name or brand */
+  query?: string;
+  /** Whole brand name, case-insensitive */
+  brand?: string;
+  /** Every tag is required (at most 5) */
+  tags?: string[];
+  limit?: number;
+  offset?: number;
 }
 
 export interface Quote {
@@ -100,16 +126,18 @@ export class StorefrontApi {
     return this.request<Storefront>(`${V1}/public/stores/${assertSlug(slug)}`);
   }
 
-  async listProducts(slug: string, options: { query?: string; limit?: number; offset?: number } = {}): Promise<Product[]> {
+  async listProducts(slug: string, options: ProductListOptions = {}): Promise<Product[]> {
     return (await this.listProductsPage(slug, options)).items;
   }
 
   /** One page plus the total of matching products (`X-Total-Count`; null when the API did not send it). */
-  async listProductsPage(slug: string, options: { query?: string; limit?: number; offset?: number } = {}): Promise<{ items: Product[]; total: number | null }> {
+  async listProductsPage(slug: string, options: ProductListOptions = {}): Promise<{ items: Product[]; total: number | null }> {
     const params = new URLSearchParams();
     if (options.limit !== undefined) params.set('limit', String(options.limit));
     if (options.offset !== undefined) params.set('offset', String(options.offset));
     if (options.query) params.set('q', options.query);
+    if (options.brand) params.set('brand', options.brand);
+    for (const tag of options.tags ?? []) params.append('tag', tag);
     const query = params.toString();
     const { body, headers } = await this.requestWithHeaders<Product[]>(`${V1}/public/stores/${assertSlug(slug)}/products${query ? `?${query}` : ''}`);
     const raw = headers.get('x-total-count');
@@ -118,6 +146,10 @@ export class StorefrontApi {
 
   async getProduct(slug: string, productId: string): Promise<Product> {
     return this.request<Product>(`${V1}/public/stores/${assertSlug(slug)}/products/${assertUuid(productId, 'productId')}`);
+  }
+
+  async facets(slug: string): Promise<Facets> {
+    return this.request<Facets>(`${V1}/public/stores/${assertSlug(slug)}/facets`);
   }
 
   async quote(slug: string, items: { productId: string; quantity: number }[]): Promise<Quote> {

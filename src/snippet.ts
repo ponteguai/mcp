@@ -44,9 +44,34 @@ export interface Product {
   sku: string;
   name: string;
   description: string | null;
+  /** Brand or manufacturer, as written by the store owner; null when not set (older APIs may omit it: treat missing as null) */
+  brand: string | null;
+  /** Lowercase labels set by the store owner, possibly empty (older APIs may omit it: treat missing as []) */
+  tags: string[];
   imageUrls: string[];
   priceCents: number;
   currency: 'BRL';
+}
+
+/** A brand or tag and how many published products carry it */
+export interface FacetCount {
+  name: string;
+  productCount: number;
+}
+
+/** Every brand and tag of the published products, most used first: use them for brand pages and tag filters */
+export interface Facets {
+  brands: FacetCount[];
+  tags: FacetCount[];
+}
+
+/** q matches the name or the brand; brand is the whole brand name (case-insensitive); every tag in tags is required (at most 5). */
+export interface ProductListOptions {
+  q?: string;
+  brand?: string;
+  tags?: string[];
+  limit?: number;
+  offset?: number;
 }
 
 export interface CartItem {
@@ -70,6 +95,17 @@ export interface ShippingAddress {
   neighborhood: string;
   city: string;
   /** UF, e.g. SP */
+  state: string;
+}
+
+/** The address of a CEP, for prefilling the shipping form (street and neighborhood are null for city-wide CEPs) */
+export interface PostalCodeAddress {
+  /** Formatted as 00000-000 */
+  postalCode: string;
+  street: string | null;
+  neighborhood: string | null;
+  city: string;
+  /** UF, e.g. PR */
   state: string;
 }
 
@@ -107,10 +143,16 @@ export interface PublicOrder {
     status: 'pending' | 'posted' | 'in_transit' | 'delivered' | 'failed';
     carrier: string | null;
     trackingCode: string | null;
+    /** The carrier's own tracking page (null: just show the code). Optional: older APIs do not send it */
+    trackingUrl?: string | null;
     estimatedDeliveryDate: string | null;
     items: { description: string; quantity: number }[];
+    /** The shipment timeline, newest first. Optional: older APIs do not send it */
+    events?: { occurredAt: string; status: 'pending' | 'posted' | 'in_transit' | 'delivered' | 'failed' | 'cancelled' | null; description: string; location: string | null }[];
   }[];
   payment: { status: string; checkoutUrl: string | null } | null;
+  /** Money returned to the buyer (pending: requested, not confirmed by the gateway yet). Optional: older APIs do not send it */
+  refund?: { status: 'pending' | 'partial' | 'full'; refundedCents: number; pendingCents: number } | null;
 }
 
 /** status 0 means the request never reached the API (offline, blocked by CORS...). 429 means "try again in a moment". */
@@ -155,16 +197,18 @@ export function getStore(): Promise<StoreProfile> {
   return request<StoreProfile>(storePath);
 }
 
-function productsUrl(options: { q?: string; limit?: number; offset?: number }): string {
+function productsUrl(options: ProductListOptions): string {
   const params = new URLSearchParams();
   if (options.q) params.set('q', options.q);
+  if (options.brand) params.set('brand', options.brand);
+  for (const tag of options.tags ?? []) params.append('tag', tag);
   if (options.limit !== undefined) params.set('limit', String(options.limit));
   if (options.offset !== undefined) params.set('offset', String(options.offset));
   const query = params.toString();
   return storePath + '/products' + (query ? '?' + query : '');
 }
 
-export function listProducts(options: { q?: string; limit?: number; offset?: number } = {}): Promise<Product[]> {
+export function listProducts(options: ProductListOptions = {}): Promise<Product[]> {
   return request<Product[]>(productsUrl(options));
 }
 
@@ -175,10 +219,15 @@ export interface ProductPage {
   total: number | null;
 }
 
-export async function listProductsPage(options: { q?: string; limit?: number; offset?: number } = {}): Promise<ProductPage> {
+export async function listProductsPage(options: ProductListOptions = {}): Promise<ProductPage> {
   const { data, response } = await send(productsUrl(options));
   const header = response.headers.get('X-Total-Count');
   return { items: data as Product[], total: header !== null && /^[0-9]{1,15}$/.test(header) ? Number(header) : null };
+}
+
+/** Brands and tags of the published products with their product counts, most used first. Pass a name back as brand or in tags. */
+export function getFacets(): Promise<Facets> {
+  return request<Facets>(storePath + '/facets');
 }
 
 export function getProduct(productId: string): Promise<Product> {
@@ -187,6 +236,19 @@ export function getProduct(productId: string): Promise<Product> {
 
 export function quoteCart(items: CartItem[]): Promise<Quote> {
   return request<Quote>(storePath + '/quote', { method: 'POST', body: { items } });
+}
+
+/**
+ * The address of a CEP (8 digits, hyphen optional), to prefill the shipping form. null when the CEP is unknown (or the API
+ * is older and has no lookup): keep the form manual. 503 (lookup unavailable) throws StorefrontError like any other error.
+ */
+export async function lookupPostalCode(postalCode: string): Promise<PostalCodeAddress | null> {
+  try {
+    return await request<PostalCodeAddress>('/v1/public/postal-codes/' + encodeURIComponent(postalCode));
+  } catch (error) {
+    if (error instanceof StorefrontError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Create one key per checkout attempt and reuse it when retrying the same attempt. */
