@@ -107,6 +107,9 @@ describe('generated API client', () => {
       api.rememberOrderToken('secret');
       assert.equal(api.recallOrderToken(), 'secret');
       assert.equal(typeof api.newIdempotencyKey(), 'string');
+      assert.equal(api.takesOnlinePayments({ onlinePayments: false }), false);
+      assert.equal(api.takesOnlinePayments({ onlinePayments: true }), true);
+      assert.equal(api.takesOnlinePayments({}), true, 'older APIs omit the field');
     } finally {
       g.fetch = originalFetch;
       delete g.localStorage;

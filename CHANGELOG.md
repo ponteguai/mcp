@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-12-11
+
+### Added
+
+- **Orders arranged by the store** (public API 0.3.0): `get_store` returns `onlinePayments` (and an `onlinePaymentsNote` when false); the generated client's `StoreProfile`, `CheckoutResult` and `PublicOrder` have `onlinePayments` (optional: older APIs omit it, treat missing as true) and the new `takesOnlinePayments()` helper; the checkout, order-tracking, overview and design-checklist guides tell the page to label the button "Fazer pedido" instead of "Pagar" when `onlinePayments` is false, never offer a payment link, and show the order as "em verificação" (the store gets in touch to arrange the payment) after checkout and on the tracking page.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

@@ -11,7 +11,7 @@ every tool is **read-only**. Orders are placed by the generated page itself, thr
 
 | Tool | What it does |
 |---|---|
-| `get_store` | Store profile (name, description, logo, brand color, contact, canonical address, `testMode`) and the API base URL the page must call. `testMode: true` means the store's payment gateway is a sandbox (orders are test orders, nothing real is charged): the page must show a visible test-mode notice |
+| `get_store` | Store profile (name, description, logo, brand color, contact, canonical address, `testMode`, `onlinePayments`) and the API base URL the page must call. `testMode: true` means the store's payment gateway is a sandbox (orders are test orders, nothing real is charged): the page must show a visible test-mode notice. `onlinePayments: false` means the store has no payment gateway: the checkout button says "Fazer pedido", no payment link is offered and the order is shown as "em verificação" until the store arranges the payment (missing means true) |
 | `list_products` | Published products (price in centavos of BRL, images, description, `brand`, `tags`), searchable by name or brand, filterable by `brand` and `tags` (all required), and paged; a second text block gives the total of matching products (the API's `X-Total-Count`) |
 | `list_facets` | Brands and tags of the published products with product counts, most used first (for brand pages and tag filters) |
 | `get_product` | One product |

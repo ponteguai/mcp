@@ -28,6 +28,8 @@ export class FakeStorefrontApi {
   totalCount: string | null = '137';
   /** `testMode` of the store profile (the platform's test mode: the store's payment gateway is a sandbox). */
   testMode = false;
+  /** `onlinePayments` of the store profile (undefined: omitted, like an older deployment). */
+  onlinePayments: boolean | undefined = true;
   private server!: Server;
   baseUrl = '';
 
@@ -68,7 +70,7 @@ export class FakeStorefrontApi {
     const profile = /^\/v1\/public\/stores\/([^/]+)$/.exec(url.pathname);
     if (profile) {
       return known(profile[1]!)
-        ? send(200, { slug: 'minha-loja', name: 'Minha Loja', description: 'Importados', logoUrl: null, primaryColor: '#1a2b3c', contactEmail: null, contactPhone: '+55 45 99999-0000', customDomain: null, redirectToSlug: null, testMode: this.testMode, theme: null })
+        ? send(200, { slug: 'minha-loja', name: 'Minha Loja', description: 'Importados', logoUrl: null, primaryColor: '#1a2b3c', contactEmail: null, contactPhone: '+55 45 99999-0000', customDomain: null, redirectToSlug: null, testMode: this.testMode, onlinePayments: this.onlinePayments, theme: null })
         : notFound('Store not found');
     }
     const products = /^\/v1\/public\/stores\/([^/]+)\/products(?:\/([^/]+))?$/.exec(url.pathname);
