@@ -9,7 +9,7 @@ A store's page is a normal frontend (HTML/JS, React, Vue, Astro, Next...) that t
 What you can build with it:
 - a catalog with search, pagination, brand pages and tag filters (\`list_products\`, \`get_product\`, \`list_facets\`)
 - a cart that is priced by the server (\`quote_cart\`)
-- checkout that creates an order and sends the buyer to the payment page
+- checkout that creates an order and sends the buyer to the payment page (or, for stores without online payment, \`onlinePayments: false\`, records the order for the store to arrange the payment)
 - an order tracking page (status, shipments with carrier and tracking code, payment link)
 
 Rules that always apply:
@@ -60,9 +60,11 @@ Pricing:
 - Optional \`shippingAddress\`: \`{ recipientName, postalCode (CEP), street, number, complement?, neighborhood, city, state (UF) }\`. The recipient is often not the buyer, so let the buyer edit the recipient name. Omit it entirely for pickup at the store. Validation errors name the field (e.g. \`shippingAddress.postalCode ...\`): show them next to that input.
 - **CEP lookup** (prefill the address): when the CEP input has 8 digits, call \`GET /v1/public/postal-codes/{postalCode}\` (8 digits, hyphen optional; \`lookupPostalCode()\` in the generated client). It is not tied to a store. 200 returns \`{ postalCode: "00000-000", street | null, neighborhood | null, city, state }\`: fill street, neighborhood, city and state **only where the field is still empty** (never overwrite what the buyer typed), then move the focus to the number field. 400 means an invalid CEP (show it next to the input); 404 means an unknown CEP, or an older API without the lookup (a 404 on the route itself); 503 means the lookup is temporarily unavailable. On 404/503 (or any error) keep the form manual and let the buyer type the address: the lookup is a convenience, never a blocker for checkout.
 - Send an **\`Idempotency-Key\`** header (8-100 characters, e.g. \`crypto.randomUUID()\`). Create it once per checkout attempt and reuse it if the request is retried, so a double click or a network retry returns the same order instead of creating another one. Create a new key when the cart changes.
-- Response (201): \`{ reference, token, status, isTest, totalCents, items, checkoutUrl | null, paymentIssue | null }\`. \`isTest\` is true when the store is in test mode (\`testMode\` on \`get_store\` / the store profile): no real payment is charged, so say it on the confirmation ("pedido de teste").
+- **Online payment or arranged by the store**: the store profile (\`get_store\`, \`getStore()\`) has \`onlinePayments\`. When true, label the checkout button **"Pagar"** and follow the payment flow below. When false the store has no payment gateway: label the button **"Fazer pedido"** (never "Pagar"), never offer a payment link, and after checkout show the order as **"em verificação"**: the store will get in touch to arrange the payment. Older APIs omit the field: treat missing as true (\`takesOnlinePayments()\` in the generated client).
+- Response (201): \`{ reference, token, status, isTest, onlinePayments, totalCents, items, checkoutUrl | null, paymentIssue | null }\`. \`isTest\` is true when the store is in test mode (\`testMode\` on \`get_store\` / the store profile): no real payment is charged, so say it on the confirmation ("pedido de teste").
   - If \`checkoutUrl\` is set, **redirect the buyer there** to pay (\`window.location.assign(checkoutUrl)\`).
   - If it is null, \`paymentIssue\` says why (\`not_available\`: the store has no online payment configured; \`gateway_error\`: temporary). The order exists anyway: show the \`reference\`, explain that the store will get in touch (or offer a retry through the order page, see order-tracking).
+  - \`onlinePayments: false\` in the response (then \`status\` is \`pending_payment\`, \`checkoutUrl\` is null and \`paymentIssue\` is \`not_available\`; no payment link was attempted): show the \`reference\` and "pedido em verificação: a loja vai entrar em contato para combinar o pagamento". Do not offer a retry or a payment link.
 - **Save \`token\` in the browser (localStorage) right away.** It is the buyer's only access to the order and is not shown again. Never log it, put it in analytics or in URLs shared with third parties.
 - Checkout is limited to 10 requests per minute per IP: disable the button while the request runs and show \`429\` as "try again in a moment".
 - Clear the cart only after a successful response.`,
@@ -70,15 +72,16 @@ Pricing:
   'order-tracking': `# Order tracking
 
 \`GET /v1/public/orders/{token}\` returns:
-\`{ reference, status, isTest, totalCents, createdAt, store: { name, slug }, shippingAddress, items, shipments, payment, refund }\`.
+\`{ reference, status, isTest, onlinePayments, totalCents, createdAt, store: { name, slug }, shippingAddress, items, shipments, payment, refund }\`.
 
+- \`onlinePayments: false\` while the order is \`pending_payment\`: show "pedido em verificação" (the store will get in touch to arrange the payment) instead of a pay button, and never call the payment-link route. Older APIs omit it: treat missing as true.
 - \`isTest\` is true for an order placed while the store was in test mode: show a visible "test order" notice on the tracking page.
 - \`status\`: \`pending_payment\`, \`paid\`, \`in_fulfillment\`, \`completed\` or \`cancelled\`.
 - An order can have **several shipments**, possibly with different carriers. Each has \`status\`, \`carrier\`, \`trackingCode\`, \`trackingUrl\`, \`estimatedDeliveryDate\` (YYYY-MM-DD), the items it carries and \`events\`. Show every shipment, with its own tracking code, and say clearly which items travel in which one.
 - \`trackingUrl\` is the carrier's own tracking page for the code (null when the carrier is not known or has no deep link: then just show the code). \`events\` is the shipment timeline, newest first: \`{ occurredAt, status | null, description, location | null }\` (only what the store chose to show to buyers).
 - \`payment\` is null or \`{ status, checkoutUrl }\`; \`status\` is \`pending\`, \`paid\`, \`failed\`, \`canceled\`, \`partially_refunded\` or \`refunded\`; \`checkoutUrl\` is only set while payment is pending.
 - \`refund\` is null, or \`{ status: 'pending' | 'partial' | 'full', refundedCents, pendingCents }\`: money returned to the buyer (\`pending\`: requested, the payment gateway has not confirmed it yet). Show it next to the payment, e.g. "R$ 30,00 refunded".
-- If the order is still \`pending_payment\` and there is no link (or it expired), \`POST /v1/public/orders/{token}/payment-link\` returns a new \`{ checkoutUrl }\` (422 when the order is not waiting for payment).
+- If the order is still \`pending_payment\`, \`onlinePayments\` is not false and there is no link (or it expired), \`POST /v1/public/orders/{token}/payment-link\` returns a new \`{ checkoutUrl }\` (422 when the order is not waiting for payment).
 - Build the tracking page as \`/orders/<token>\` (or a query parameter) on the store's own site, so the buyer can bookmark it. The token is a secret: treat the URL as private.
 - Unknown tokens return 404. Do not reveal whether an order exists beyond that.
 - Orders do not auto-refresh: add a "refresh" button or poll gently (not more than every 30 s).`,
@@ -109,6 +112,7 @@ Other notes:
 - Performance: lazy-load images, paginate, debounce search and quotes.
 - Privacy: collect only name and phone/e-mail; do not add trackers that receive the order token or the buyer's details.
 - Checkout flow: cart -> quote -> customer form -> checkout (Idempotency-Key) -> redirect to checkoutUrl -> order page.
+- Stores without online payment (\`onlinePayments: false\`; missing means true): the button says "Fazer pedido" instead of "Pagar", there is no payment link anywhere, and the confirmation and tracking pages (status \`pending_payment\`) show the order as "em verificação": the store will get in touch to arrange the payment.
 - Address form: prefill street, neighborhood, city and state from the CEP once it has 8 digits (\`lookupPostalCode()\`), without overwriting what the buyer typed, then focus the number field; on 404/503 or an older API, keep the form manual.
 - SEO for a catalog page: one product per URL with its name as the title; price in structured data if you add it.`,
 };

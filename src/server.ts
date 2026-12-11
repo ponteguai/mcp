@@ -59,7 +59,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
     'get_store',
     {
       title: 'Get store',
-      description: 'Public information about the store (name, canonical address, `testMode`) plus the API base URL a page must call. `testMode: true` means the store\'s payment gateway is a sandbox: orders placed are test orders and nothing real is charged, so the page must show a visible "test mode" notice.',
+      description: 'Public information about the store (name, canonical address, `testMode`, `onlinePayments`) plus the API base URL a page must call. `testMode: true` means the store\'s payment gateway is a sandbox: orders placed are test orders and nothing real is charged, so the page must show a visible "test mode" notice. `onlinePayments: false` means the store has no payment gateway: the checkout button says "Fazer pedido" (not "Pagar"), no payment link is offered and the order is shown as "em verificação" until the store gets in touch to arrange the payment (missing means true).',
       inputSchema: { store: storeInput },
       annotations: readOnly,
     },
@@ -67,7 +67,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       guarded(async () => {
         const slug = storeOf(store);
         const profile = await api.resolveStore(slug);
-        return text({ ...profile, apiBaseUrl: api.baseUrl, ...(profile.testMode ? { testModeNote: 'This store is in test mode: orders are test orders and no real payment is charged. Show a visible "test mode" notice (banner and next to the buy button), and tell the buyer on the confirmation and tracking pages (isTest).' } : {}) });
+        return text({ ...profile, apiBaseUrl: api.baseUrl, ...(profile.testMode ? { testModeNote: 'This store is in test mode: orders are test orders and no real payment is charged. Show a visible "test mode" notice (banner and next to the buy button), and tell the buyer on the confirmation and tracking pages (isTest).' } : {}), ...(profile.onlinePayments === false ? { onlinePaymentsNote: 'This store does not take payments online: label the checkout button "Fazer pedido" (not "Pagar"), never offer a payment link, and after checkout and on the tracking page (status pending_payment) show the order as "em verificação": the store will get in touch to arrange the payment.' } : {}) });
       }),
   );
 
@@ -213,7 +213,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
               '1. Read the integration guide (get_integration_guide, topic "all") and follow it.',
               '2. Call get_store and list_products to see the real store and catalog; design around what exists.',
               '3. Save the typed client from get_client_snippet and use it for every API call.',
-              '4. Build: product grid with search, product detail, cart with server pricing (quote), checkout form that ends with a redirect to checkoutUrl, and an order tracking page that shows every shipment.',
+              '4. Build: product grid with search, product detail, cart with server pricing (quote), checkout form that ends with a redirect to checkoutUrl (or, when onlinePayments is false, a "Fazer pedido" button and an "em verificação" confirmation), and an order tracking page that shows every shipment.',
               '5. Handle loading, empty, error and rate-limit states. Mobile first, Brazilian Portuguese, prices in R$.',
               '6. Explain how to run it locally and where it can be published (see the deployment topic).',
             ]

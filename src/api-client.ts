@@ -60,6 +60,8 @@ export interface Storefront {
   redirectToSlug: string | null;
   /** The store's payment gateway uses a sandbox key: orders are test orders and no real payment happens. Show a visible "test mode" notice. */
   testMode: boolean;
+  /** The store takes payments online. False: no payment link; the page labels the button "Fazer pedido" and the store arranges the payment. Older APIs omit it (treat as true). */
+  onlinePayments?: boolean;
   /** Design tokens chosen by the owner (see the API docs: StoreTheme), or null for the default look */
   theme: unknown;
 }

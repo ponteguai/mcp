@@ -50,6 +50,7 @@ describe('storefront MCP server', () => {
       customDomain: null,
       redirectToSlug: null,
       testMode: false,
+      onlinePayments: true,
       theme: null,
       apiBaseUrl: fake.baseUrl,
     });
@@ -62,6 +63,17 @@ describe('storefront MCP server', () => {
     assert.match((await client.listTools()).tools.find((tool) => tool.name === 'get_store')!.description ?? '', /testMode/);
     assert.match((await call(client, 'get_integration_guide', { topic: 'checkout' })).text, /isTest/);
     assert.match((await call(client, 'get_client_snippet', { store: 'minha-loja' })).text, /testMode: boolean/);
+    assert.equal(JSON.parse(store.text).onlinePaymentsNote, undefined);
+
+    fake.onlinePayments = false;
+    const arranged = JSON.parse((await call(client, 'get_store', { store: 'minha-loja' })).text);
+    fake.onlinePayments = undefined;
+    const older = JSON.parse((await call(client, 'get_store', { store: 'minha-loja' })).text);
+    fake.onlinePayments = true;
+    assert.equal(arranged.onlinePayments, false);
+    assert.match(arranged.onlinePaymentsNote, /"Fazer pedido"[\s\S]*never offer a payment link[\s\S]*em verificação/);
+    assert.equal(older.onlinePaymentsNote, undefined, 'an older API without the field takes payments online');
+    assert.match((await client.listTools()).tools.find((tool) => tool.name === 'get_store')!.description ?? '', /onlinePayments: false/);
 
     const listed = await client.callTool({ name: 'list_products', arguments: { store: 'minha-loja', query: 'cabo', limit: 5 } });
     const listedText = listed.content as TextContent;
@@ -136,6 +148,9 @@ describe('storefront MCP server', () => {
     assert.match(checkout.text, /token/);
     assert.match(checkout.text, /\/v1\/public\/postal-codes\/\{postalCode\}[\s\S]*never overwrite what the buyer typed[\s\S]*number field[\s\S]*older API/);
     assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /lookupPostalCode\(\)/);
+    assert.match(checkout.text, /onlinePayments[\s\S]*"Pagar"[\s\S]*"Fazer pedido"[\s\S]*never offer a payment link[\s\S]*em verificação[\s\S]*treat missing as true/);
+    assert.match((await call(client, 'get_integration_guide', { topic: 'order-tracking' })).text, /onlinePayments: false[\s\S]*pending_payment[\s\S]*em verificação/);
+    assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /onlinePayments: false[\s\S]*"Fazer pedido"[\s\S]*em verificação/);
     assert.match((await call(client, 'get_integration_guide')).text, /Never invent products/);
     const all = (await call(client, 'get_integration_guide', { topic: 'all' })).text;
     for (const topic of ['# Catalog', '# Cart', '# Checkout', '# Order tracking', '# Where the page can run (CORS)']) assert.ok(all.includes(topic), topic);

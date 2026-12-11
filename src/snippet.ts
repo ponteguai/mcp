@@ -22,6 +22,8 @@ export interface StoreProfile {
   redirectToSlug: string | null;
   /** True when the store is in test mode (its payment gateway is a sandbox): orders are test orders and nothing real is charged. Show a visible "test mode" notice */
   testMode: boolean;
+  /** True when the store takes payments online (label the checkout button "Pagar", then redirect to checkoutUrl). False: label it "Fazer pedido" and never offer a payment link; the store gets in touch to arrange the payment. Older APIs omit it: treat missing as true (see takesOnlinePayments) */
+  onlinePayments?: boolean;
   /** The owner's chosen design tokens (palette, fonts, layout presets, hero texts), or null for the default look */
   theme: StoreTheme | null;
 }
@@ -127,6 +129,8 @@ export interface CheckoutResult {
   items: { description: string; quantity: number; unitPriceCents: number }[];
   checkoutUrl: string | null;
   paymentIssue: 'not_available' | 'gateway_error' | null;
+  /** False: the store has no payment gateway (checkoutUrl is null, paymentIssue is not_available): show the order as "em verificação", the store will get in touch to arrange the payment. Older APIs omit it: treat missing as true */
+  onlinePayments?: boolean;
 }
 
 export interface PublicOrder {
@@ -151,6 +155,8 @@ export interface PublicOrder {
     events?: { occurredAt: string; status: 'pending' | 'posted' | 'in_transit' | 'delivered' | 'failed' | 'cancelled' | null; description: string; location: string | null }[];
   }[];
   payment: { status: string; checkoutUrl: string | null } | null;
+  /** False while the order is pending_payment: show "pedido em verificação" (the store will get in touch to arrange the payment), never a pay button. Older APIs omit it: treat missing as true */
+  onlinePayments?: boolean;
   /** Money returned to the buyer (pending: requested, not confirmed by the gateway yet). Optional: older APIs do not send it */
   refund?: { status: 'pending' | 'partial' | 'full'; refundedCents: number; pendingCents: number } | null;
 }
@@ -249,6 +255,11 @@ export async function lookupPostalCode(postalCode: string): Promise<PostalCodeAd
     if (error instanceof StorefrontError && error.status === 404) return null;
     throw error;
   }
+}
+
+/** Whether to offer online payment ("Pagar" + payment link) for a store profile, checkout result or order: false means "Fazer pedido", arranged by the store. Missing (older APIs) means true. */
+export function takesOnlinePayments(source: { onlinePayments?: boolean }): boolean {
+  return source.onlinePayments !== false;
 }
 
 /** Create one key per checkout attempt and reuse it when retrying the same attempt. */
