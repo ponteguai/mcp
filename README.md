@@ -12,7 +12,8 @@ every tool is **read-only**. Orders are placed by the generated page itself, thr
 | Tool | What it does |
 |---|---|
 | `get_store` | Store profile (name, description, logo, brand color, contact, canonical address, `testMode`) and the API base URL the page must call. `testMode: true` means the store's payment gateway is a sandbox (orders are test orders, nothing real is charged): the page must show a visible test-mode notice |
-| `list_products` | Published products (price in centavos of BRL, images, description), searchable and paged; a second text block gives the total of matching products (the API's `X-Total-Count`) |
+| `list_products` | Published products (price in centavos of BRL, images, description, `brand`, `tags`), searchable by name or brand, filterable by `brand` and `tags` (all required), and paged; a second text block gives the total of matching products (the API's `X-Total-Count`) |
+| `list_facets` | Brands and tags of the published products with product counts, most used first (for brand pages and tag filters) |
 | `get_product` | One product |
 | `quote_cart` | Prices a cart exactly as checkout would (no side effects) |
 | `get_api_spec` | OpenAPI 3.1 of the public API (`GET /v1/public/openapi.json`) |

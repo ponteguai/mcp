@@ -20,6 +20,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - `list_products` reports the total of matching products (a second text block built from the API's `X-Total-Count`, omitted when the
   header is absent); `StorefrontApi.listProductsPage()`; the generated client has `listProductsPage()` returning `{ items, total }`
   (`total` is `null` without the header); the catalog guide explains the header.
+- Product **brand and tags**: `list_products` returns `brand` and `tags` and accepts `brand` and `tags` filters (`query` now also matches the
+  brand); new read-only `list_facets` tool (brands and tags of the published products with counts, from `GET /v1/public/stores/{slug}/facets`);
+  `StorefrontApi.facets()`; the generated client's `Product` has `brand`/`tags`, `listProducts`/`listProductsPage` take `brand` and `tags`
+  (sent as repeated `tag`), and `getFacets()`/`Facets` are new; the catalog guide covers brand pages, tag filters and older deployments
+  without brands/tags.
+- The generated client's `PublicOrder` has the optional `refund` and, per shipment, `trackingUrl` and `events` the order-tracking guide documents.
 
 ### Changed
 

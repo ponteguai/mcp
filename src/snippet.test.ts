@@ -60,6 +60,13 @@ describe('generated API client', () => {
       assert.equal((await api.listProductsPage()).total, null);
       reply = { status: 200, body: [] };
       assert.equal((await api.listProductsPage()).total, null, 'no header (older API, or a browser that cannot read it)');
+      await api.listProducts({ q: 'dior', brand: 'Dior', tags: ['masculino', 'amadeirado'] });
+      assert.equal(calls.at(-1)!.url, 'https://api.example.com/v1/public/stores/minha-loja/products?q=dior&brand=Dior&tag=masculino&tag=amadeirado');
+      await api.listProductsPage({ tags: [], brand: '' });
+      assert.equal(calls.at(-1)!.url, 'https://api.example.com/v1/public/stores/minha-loja/products', 'empty filters are not sent');
+      reply = { status: 200, body: { brands: [{ name: 'Dior', productCount: 3 }], tags: [] } };
+      assert.deepEqual(await api.getFacets(), { brands: [{ name: 'Dior', productCount: 3 }], tags: [] });
+      assert.equal(calls.at(-1)!.url, 'https://api.example.com/v1/public/stores/minha-loja/facets');
       calls.length = 1;
 
       reply = { status: 201, body: { token: 't', checkoutUrl: null } };
