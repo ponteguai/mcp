@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Added
 
+- **Automatic deploy**: `release.yml` calls the new `deploy.yml` after publishing the image; it runs `ponteguai-infra/scripts/deploy.sh mcp <version>` on the VPS over SSH (start, health check, automatic rollback to the previous tag). Also runnable by hand (Actions > Deploy) to redeploy or roll back. No-op with a notice until the `production` environment has `DEPLOY_HOST`; setup in ponteguai-infra `docs/deploy.md#automatic-deploy`.
 - **CEP lookup**: the generated client has `lookupPostalCode()` (`GET /v1/public/postal-codes/{postalCode}`, `null` on 404) and `PostalCodeAddress`; the checkout guide and the design checklist tell the page to prefill street, neighborhood, city and state when the CEP has 8 digits, never overwrite what the buyer typed, focus the number field and keep the form manual on 404/503 or older APIs.
 
 ## [0.1.0] - 2026-12-09
