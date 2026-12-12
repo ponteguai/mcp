@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- `GET /health` also returns the server `version` (`{ "status": "ok", "version": "0.4.0" }`), so the API's platform health page (`GET /v1/admin/health`) shows which MCP release is running.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

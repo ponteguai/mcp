@@ -52,7 +52,7 @@ pnpm build
 
 - `POST /mcp`: generic; the assistant passes the store in each tool call.
 - `POST /stores/<slug>/mcp`: tied to one store. This is the URL to give a tenant.
-- `GET /health`.
+- `GET /health`: `{ "status": "ok", "version": "<package version>" }`.
 
 Hosting notes: put it behind TLS; set `MCP_ALLOWED_HOSTS` to the public host name and `TRUST_PROXY_HOPS` to the number of
 proxies, so rate limiting (per IP, in memory) sees the real client. Browsers are refused unless their origin is in

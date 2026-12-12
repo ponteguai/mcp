@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { SLUG_PATTERN, type Config } from './config.js';
 import { RateLimiter } from './rate-limit.js';
+import { APP_VERSION } from './version.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
@@ -64,7 +65,7 @@ export function createHttpServer(settings: Settings, makeServer: (defaultStore?:
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
 
     if (path === '/health') {
-      sendJson(response, 200, { status: 'ok' });
+      sendJson(response, 200, { status: 'ok', version: APP_VERSION });
       return;
     }
     const route = PIPED_ROUTE.exec(path);

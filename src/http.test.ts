@@ -9,6 +9,7 @@ import { loadConfig } from './config.js';
 import { createHttpServer } from './http.js';
 import { createStorefrontServer } from './server.js';
 import { FakeStorefrontApi } from './testing/fake-api.js';
+import { APP_VERSION } from './version.js';
 
 describe('HTTP transport', () => {
   const fake = new FakeStorefrontApi();
@@ -55,7 +56,7 @@ describe('HTTP transport', () => {
   });
 
   it('answers health checks and unknown routes', async () => {
-    assert.deepEqual(await (await fetch(`${base}/health`)).json(), { status: 'ok' });
+    assert.deepEqual(await (await fetch(`${base}/health`)).json(), { status: 'ok', version: APP_VERSION });
     assert.equal((await fetch(`${base}/nope`)).status, 404);
     assert.equal((await rpc('/stores/Not_A_Slug/mcp')).status, 404);
   });
