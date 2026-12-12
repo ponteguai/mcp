@@ -3,6 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { InvalidInputError, StorefrontApiError, assertSlug, type StorefrontApi } from './api-client.js';
 import { GUIDE_TOPICS, fullGuide, guideFor } from './guide.js';
+import { reportError } from './sentry.js';
 import { clientSnippet } from './snippet.js';
 import { APP_VERSION } from './version.js';
 
@@ -30,11 +31,12 @@ const text = (value: unknown): CallToolResult => ({
 
 const failure = (message: string): CallToolResult => ({ isError: true, content: [{ type: 'text', text: message }] });
 
-/** Turns expected failures into tool errors the model can act on; anything else is not leaked. */
-async function guarded(work: () => Promise<CallToolResult>): Promise<CallToolResult> {
+/** Turns expected failures into tool errors the model can act on; anything else is not leaked (and is reported, filtered). */
+async function guarded(tool: string, work: () => Promise<CallToolResult>): Promise<CallToolResult> {
   try {
     return await work();
   } catch (error) {
+    reportError(error, { tool });
     if (error instanceof InvalidInputError) return failure(error.message);
     if (error instanceof StorefrontApiError) {
       if (error.status === 404) return failure(`Not found: ${error.message}`);
@@ -64,7 +66,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       annotations: readOnly,
     },
     ({ store }) =>
-      guarded(async () => {
+      guarded('get_store', async () => {
         const slug = storeOf(store);
         const profile = await api.resolveStore(slug);
         return text({ ...profile, apiBaseUrl: api.baseUrl, ...(profile.testMode ? { testModeNote: 'This store is in test mode: orders are test orders and no real payment is charged. Show a visible "test mode" notice (banner and next to the buy button), and tell the buyer on the confirmation and tracking pages (isTest).' } : {}), ...(profile.onlinePayments === false ? { onlinePaymentsNote: 'This store does not take payments online: label the checkout button "Fazer pedido" (not "Pagar"), never offer a payment link, and after checkout and on the tracking page (status pending_payment) show the order as "em verificação": the store will get in touch to arrange the payment.' } : {}) });
@@ -88,7 +90,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       annotations: readOnly,
     },
     ({ store, query, brand, tags, limit, offset }) =>
-      guarded(async () => {
+      guarded('list_products', async () => {
         const page = await api.listProductsPage(storeOf(store), { query, brand, tags, limit, offset });
         const result = text(page.items);
         if (page.total !== null) {
@@ -107,7 +109,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       inputSchema: { store: storeInput, productId: z.string().describe('Product UUID, as returned by list_products') },
       annotations: readOnly,
     },
-    ({ store, productId }) => guarded(async () => text(await api.getProduct(storeOf(store), productId))),
+    ({ store, productId }) => guarded('get_product', async () => text(await api.getProduct(storeOf(store), productId))),
   );
 
   server.registerTool(
@@ -119,7 +121,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       inputSchema: { store: storeInput },
       annotations: readOnly,
     },
-    ({ store }) => guarded(async () => text(await api.facets(storeOf(store)))),
+    ({ store }) => guarded('list_facets', async () => text(await api.facets(storeOf(store)))),
   );
 
   server.registerTool(
@@ -137,7 +139,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       },
       annotations: readOnly,
     },
-    ({ store, items }) => guarded(async () => text(await api.quote(storeOf(store), items))),
+    ({ store, items }) => guarded('quote_cart', async () => text(await api.quote(storeOf(store), items))),
   );
 
   server.registerTool(
@@ -148,7 +150,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       inputSchema: {},
       annotations: readOnly,
     },
-    () => guarded(async () => text(await api.openApi())),
+    () => guarded('get_api_spec', async () => text(await api.openApi())),
   );
 
   server.registerTool(
@@ -171,7 +173,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
       inputSchema: { store: storeInput },
       annotations: { ...readOnly, openWorldHint: false },
     },
-    ({ store }) => guarded(() => Promise.resolve(text(clientSnippet(api.baseUrl, storeOf(store))))),
+    ({ store }) => guarded('get_client_snippet', () => Promise.resolve(text(clientSnippet(api.baseUrl, storeOf(store))))),
   );
 
   server.registerResource(
@@ -185,7 +187,14 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
     'openapi',
     'storefront://openapi.json',
     { title: 'Public API (OpenAPI)', description: 'OpenAPI 3.1 description of the public storefront API', mimeType: 'application/json' },
-    async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await api.openApi(), null, 2) }] }),
+    async (uri) => {
+      try {
+        return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await api.openApi(), null, 2) }] };
+      } catch (error) {
+        reportError(error, { tool: 'resource:openapi' });
+        throw error;
+      }
+    },
   );
 
   server.registerPrompt(

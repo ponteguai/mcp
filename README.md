@@ -48,15 +48,39 @@ pnpm build
 }
 ```
 
-**HTTP** (hosted, stateless Streamable HTTP): `node dist/main.js --http`
+**HTTP** (hosted, stateless Streamable HTTP): `node --import ./dist/instrument.js dist/main.js --http` (`pnpm start:http`; the
+`--import` loads Sentry before everything else and does nothing without `SENTRY_DSN`)
 
 - `POST /mcp`: generic; the assistant passes the store in each tool call.
 - `POST /stores/<slug>/mcp`: tied to one store. This is the URL to give a tenant.
-- `GET /health`.
+- `GET /health`: `{ "status": "ok", "version": "<package version>" }`.
 
 Hosting notes: put it behind TLS; set `MCP_ALLOWED_HOSTS` to the public host name and `TRUST_PROXY_HOPS` to the number of
 proxies, so rate limiting (per IP, in memory) sees the real client. Browsers are refused unless their origin is in
 `MCP_ALLOWED_ORIGINS`. Bodies are capped at 256 KB and API responses at 2 MB; API calls time out after 10 s.
+
+## Configuration
+
+Environment variables (`.env.example` has the full list; an empty value means "unset"):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `STOREFRONT_API_URL` | required | Public URL of the platform API |
+| `STORE_SLUG` | none | Default store for tools called without one |
+| `PORT` / `HOST` | `3100` / `127.0.0.1` | HTTP mode only |
+| `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS` | loopback / none | HTTP mode: accepted `Host` names and browser origins |
+| `MCP_RATE_LIMIT_PER_MINUTE` / `TRUST_PROXY_HOPS` | `120` / `0` | HTTP mode: rate limit per IP and proxies in front |
+| `SENTRY_DSN` | empty (disabled) | Sentry project `mcp`; empty turns error tracking off entirely |
+| `SENTRY_ENVIRONMENT` | `NODE_ENV`, else `production` | Environment tag of the events |
+| `SENTRY_SAMPLE_RATE` | `1` | Share of error events sent (0-1) |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0` | Share of transactions traced (0-1) |
+
+**Error tracking (Sentry)**: the release is the `version` of `package.json`. Only unexpected errors are reported
+(unhandled exceptions and rejections, failures in the HTTP handler and in tool calls, an unreachable or 5xx upstream API);
+invalid input, 401/403/404 and any upstream 4xx are not. LGPD: default PII collection is off (`dataCollection`, the SDK 11
+replacement for `sendDefaultPii`), and events are scrubbed before
+sending (no request bodies, cookies, `Authorization`, bearer tokens or query strings; tool arguments and results, which
+carry store and customer data, are never attached). The process flushes pending events on SIGTERM/SIGINT.
 
 ## What the page can do from a browser
 

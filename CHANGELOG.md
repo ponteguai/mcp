@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- `GET /health` also returns the server `version` (`{ "status": "ok", "version": "0.4.0" }`), so the API's platform health page (`GET /v1/admin/health`) shows which MCP release is running.
+- **Sentry error monitoring** (project `mcp`), same variables and semantics as the API: `SENTRY_DSN` (empty = everything off), `SENTRY_ENVIRONMENT` (default `NODE_ENV`), `SENTRY_SAMPLE_RATE` (default 1), `SENTRY_TRACES_SAMPLE_RATE` (default 0); the release is the `package.json` version. It loads first (`instrument.js`, via `node --import` in `pnpm start`/`start:http` and the Docker `CMD`, and as the first import of `main.ts`), reports only unexpected errors (not invalid input, 401/403/404 or upstream 4xx), never sends PII, request bodies, cookies, `Authorization`, bearer tokens, query strings or tool arguments/results, and flushes on SIGTERM/SIGINT and before a crash exits. The README has a new Configuration section with the environment table.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
