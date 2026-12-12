@@ -85,9 +85,9 @@ carry store and customer data, are never attached). The process flushes pending 
 ## What the page can do from a browser
 
 The API answers CORS for `/v1/public/*` per store: the store's verified custom domains, the
-platform domain (stores live at `<platform domain>/<slug>`; there are no per-store subdomains), any https origin the owner lists under the store's allowed origins, and `localhost`/`127.0.0.1` (to
+platform domain (stores live at `<platform domain>/<slug>`; there are no per-store subdomains), the external frontend address the owner sets for the store (plus up to 3 "also allowed" origins), and `localhost`/`127.0.0.1` (to
 preview a generated page). A page published on another address (for example a `*.vercel.app` URL) is blocked by the
-browser until the owner adds that origin in the dashboard; the integration guide tells the assistant so.
+browser until the owner sets that address in the dashboard; the integration guide tells the assistant so.
 
 ## Scripts
 

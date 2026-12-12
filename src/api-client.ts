@@ -58,7 +58,7 @@ export interface Storefront {
   contactPhone: string | null;
   customDomain: string | null;
   redirectToSlug: string | null;
-  /** The store's own frontend (its first allowed origin). Set: the Ponteguai storefront does not render this store; older APIs omit it. */
+  /** The store's own frontend (its main address). Set: the Ponteguai storefront does not render this store; older APIs omit it. */
   externalFrontendUrl?: string | null;
   /** The store's payment gateway uses a sandbox key: orders are test orders and no real payment happens. Show a visible "test mode" notice. */
   testMode: boolean;

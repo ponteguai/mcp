@@ -20,7 +20,7 @@ export interface StoreProfile {
   contactPhone: string | null;
   customDomain: string | null;
   redirectToSlug: string | null;
-  /** The store's own frontend (its first allowed origin). Set: the Ponteguai storefront does not render this store; older APIs omit it */
+  /** The store's own frontend (its main address). Set: the Ponteguai storefront does not render this store; older APIs omit it */
   externalFrontendUrl?: string | null;
   /** True when the store is in test mode (its payment gateway is a sandbox): orders are test orders and nothing real is charged. Show a visible "test mode" notice */
   testMode: boolean;
