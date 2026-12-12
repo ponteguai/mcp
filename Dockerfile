@@ -37,4 +37,6 @@ EXPOSE 3100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3100)+'/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "dist/main.js", "--http"]
+# Sentry (SENTRY_DSN, SENTRY_ENVIRONMENT, ...) is optional and read at run time: instrument.js must load before main.js,
+# hence --import (main.js also imports it first, as a fallback).
+CMD ["node", "--import", "./dist/instrument.js", "dist/main.js", "--http"]

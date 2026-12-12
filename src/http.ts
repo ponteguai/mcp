@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { SLUG_PATTERN, type Config } from './config.js';
 import { RateLimiter } from './rate-limit.js';
+import { reportError } from './sentry.js';
 import { APP_VERSION } from './version.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
@@ -55,7 +56,8 @@ export function createHttpServer(settings: Settings, makeServer: (defaultStore?:
   const allowedHosts = settings.MCP_ALLOWED_HOSTS.length > 0 ? settings.MCP_ALLOWED_HOSTS : loopbackBound ? LOOPBACK_HOSTS : null;
 
   return createServer((request, response) => {
-    void handle(request, response).catch(() => {
+    void handle(request, response).catch((error: unknown) => {
+      reportError(error, { method: request.method, route: request.url?.startsWith('/stores/') ? '/stores/:slug/mcp' : '/mcp' });
       if (!response.headersSent) sendJson(response, 500, rpcError(-32603, 'Internal server error'));
       else response.end();
     });

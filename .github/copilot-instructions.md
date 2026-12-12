@@ -15,6 +15,7 @@ Read the [README](../README.md) before larger changes.
 | Environment | `src/config.ts` (`loadConfig`) |
 | Rate limiting | `src/rate-limit.ts` |
 | Release version | `src/version.ts` (reads `package.json`) |
+| Sentry (loaded first; reporting filter and event scrubbing) | `src/instrument.ts`, `src/sentry.ts`, `src/sentry-filters.ts` |
 | Test doubles | `src/testing/` (fake API) |
 
 Imports use the `.js` suffix (ESM + NodeNext).
