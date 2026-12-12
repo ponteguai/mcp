@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [0.4.1] - 2026-12-12
 
+### Changed
+
+- The deployment guide (`get_integration_guide`, topic `deployment`) says that listing an allowed origin makes the origin the store's address (`externalFrontendUrl`), that the platform then stops serving its own store page and that the store cannot also have a custom domain; the design hint no longer mentions the removed AI design studio.
+
 ### Added
 
 - The `StoreProfile` types (`get_store`'s answer and the generated client) have the optional `externalFrontendUrl`: the store's own frontend (its first allowed origin), which the Ponteguai storefront points visitors to instead of rendering the store. Older APIs omit it.
