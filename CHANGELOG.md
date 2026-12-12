@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.4.1] - 2026-12-12
+
+### Added
+
+- The `StoreProfile` types (`get_store`'s answer and the generated client) have the optional `externalFrontendUrl`: the store's own frontend (its first allowed origin), which the Ponteguai storefront points visitors to instead of rendering the store. Older APIs omit it.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added
