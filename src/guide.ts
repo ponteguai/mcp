@@ -94,7 +94,7 @@ Browsers may call the API only from origins the platform allows for that store:
 - the store's **external frontend address** and any extra https origin the store owner listed as "also allowed" (at most 3)
 - \`localhost\` / \`127.0.0.1\` (any port), for developing and previewing the generated page
 
-So: develop and preview locally with any dev server. To publish a page of your own, **the store owner must set the page's origin** (for example \`https://my-shop.vercel.app\`) as the store's external frontend address in the dashboard (Store settings, "Endereço da loja (front externo)"). Until then the browser blocks the calls, and no workaround in the page's code can change that. Do not add a proxy or ask the user to disable CORS: tell the owner to set the address.
+So: develop and preview locally with any dev server. To publish a page of your own, **the store owner must set the page's origin** (for example \`https://my-shop.vercel.app\`) as the store's external frontend address in the dashboard (the store's Aparência tab, "Endereço da loja (front externo)"). Until then the browser blocks the calls, and no workaround in the page's code can change that. Do not add a proxy or ask the user to disable CORS: tell the owner to set the address.
 
 Setting that address has two consequences the owner should know: it becomes the store's address (\`externalFrontendUrl\` in \`get_store\`) and the platform stops serving its own store page (it only shows a notice linking to your page; buyer e-mails link to it too), and the store cannot have a custom domain on the platform at the same time. A store that keeps the platform's own page needs none of this.
 
