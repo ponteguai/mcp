@@ -58,6 +58,8 @@ export interface Storefront {
   contactPhone: string | null;
   customDomain: string | null;
   redirectToSlug: string | null;
+  /** The store's own frontend (its main address). Set: the Ponteguai storefront does not render this store; older APIs omit it. */
+  externalFrontendUrl?: string | null;
   /** The store's payment gateway uses a sandbox key: orders are test orders and no real payment happens. Show a visible "test mode" notice. */
   testMode: boolean;
   /** The store takes payments online. False: no payment link; the page labels the button "Fazer pedido" and the store arranges the payment. Older APIs omit it (treat as true). */

@@ -20,6 +20,8 @@ export interface StoreProfile {
   contactPhone: string | null;
   customDomain: string | null;
   redirectToSlug: string | null;
+  /** The store's own frontend (its main address). Set: the Ponteguai storefront does not render this store; older APIs omit it */
+  externalFrontendUrl?: string | null;
   /** True when the store is in test mode (its payment gateway is a sandbox): orders are test orders and nothing real is charged. Show a visible "test mode" notice */
   testMode: boolean;
   /** True when the store takes payments online (label the checkout button "Pagar", then redirect to checkoutUrl). False: label it "Fazer pedido" and never offer a payment link; the store gets in touch to arrange the payment. Older APIs omit it: treat missing as true (see takesOnlinePayments) */
