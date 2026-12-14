@@ -151,6 +151,7 @@ describe('storefront MCP server', () => {
     assert.match(checkout.text, /onlinePayments[\s\S]*"Pagar"[\s\S]*"Fazer pedido"[\s\S]*never offer a payment link[\s\S]*em verificação[\s\S]*treat missing as true/);
     assert.match((await call(client, 'get_integration_guide', { topic: 'order-tracking' })).text, /onlinePayments: false[\s\S]*pending_payment[\s\S]*em verificação/);
     assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /onlinePayments: false[\s\S]*"Fazer pedido"[\s\S]*em verificação/);
+    assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /Home banners[\s\S]*mobileImageUrl[\s\S]*whole banner the link[\s\S]*rel="noopener noreferrer"/);
     assert.match((await call(client, 'get_integration_guide')).text, /Never invent products/);
     const all = (await call(client, 'get_integration_guide', { topic: 'all' })).text;
     for (const topic of ['# Catalog', '# Cart', '# Checkout', '# Order tracking', '# Where the page can run (CORS)']) assert.ok(all.includes(topic), topic);

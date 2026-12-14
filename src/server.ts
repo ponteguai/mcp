@@ -61,7 +61,7 @@ export function createStorefrontServer({ api, defaultStore }: ServerOptions): Mc
     'get_store',
     {
       title: 'Get store',
-      description: 'Public information about the store (name, canonical address, `testMode`, `onlinePayments`) plus the API base URL a page must call. `testMode: true` means the store\'s payment gateway is a sandbox: orders placed are test orders and nothing real is charged, so the page must show a visible "test mode" notice. `onlinePayments: false` means the store has no payment gateway: the checkout button says "Fazer pedido" (not "Pagar"), no payment link is offered and the order is shown as "em verificação" until the store gets in touch to arrange the payment (missing means true).',
+      description: 'Public information about the store (name, canonical address, `testMode`, `onlinePayments`, `banners`) plus the API base URL a page must call. `banners` are the home-page banners showing now (see the design-checklist guide for how to draw them). `testMode: true` means the store\'s payment gateway is a sandbox: orders placed are test orders and nothing real is charged, so the page must show a visible "test mode" notice. `onlinePayments: false` means the store has no payment gateway: the checkout button says "Fazer pedido" (not "Pagar"), no payment link is offered and the order is shown as "em verificação" until the store gets in touch to arrange the payment (missing means true).',
       inputSchema: { store: storeInput },
       annotations: readOnly,
     },

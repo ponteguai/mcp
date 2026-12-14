@@ -28,6 +28,23 @@ export interface StoreProfile {
   onlinePayments?: boolean;
   /** The owner's chosen design tokens (palette, fonts, layout presets, hero texts), or null for the default look */
   theme: StoreTheme | null;
+  /** Home banners that are showing now, in display order; show them before the products. Older APIs omit it */
+  banners?: StoreBanner[];
+}
+
+/** A home banner. Draw imageUrl (wide screens) or mobileImageUrl (phones) as a cover image. With a title, draw the text and the button over it (tone: dark = light text over a dark picture; position: the side of the text). Without text the picture already carries it: the whole banner is the link, named by alt. A link with no ctaLabel also makes the whole banner the link */
+export interface StoreBanner {
+  id: string;
+  imageUrl: string;
+  mobileImageUrl: string | null;
+  alt: string;
+  title: string | null;
+  text: string | null;
+  ctaLabel: string | null;
+  /** An https address (open in a new tab), or a page of the store such as /perfumes; null: not clickable */
+  link: string | null;
+  tone: 'dark' | 'light';
+  position: 'left' | 'right';
 }
 
 export interface StoreTheme {

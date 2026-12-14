@@ -66,6 +66,23 @@ export interface Storefront {
   onlinePayments?: boolean;
   /** Design tokens chosen by the owner (see the API docs: StoreTheme), or null for the default look */
   theme: unknown;
+  /** Home banners that are showing now, in order (the owner edits them in the dashboard). Older APIs omit it. */
+  banners?: StoreBanner[];
+}
+
+/** A home banner: draw `imageUrl` (wide screens) or `mobileImageUrl` (phones) as a cover image, with the text and button over it. */
+export interface StoreBanner {
+  id: string;
+  imageUrl: string;
+  mobileImageUrl: string | null;
+  alt: string;
+  title: string | null;
+  text: string | null;
+  ctaLabel: string | null;
+  /** An https address, or a page of the store such as `/perfumes`; null: not clickable. */
+  link: string | null;
+  tone: 'dark' | 'light';
+  position: 'left' | 'right';
 }
 
 /** The API answered with an error, or could not be reached (status 0). The message is safe to show to the AI. */
