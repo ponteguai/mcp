@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-12-14
+
+### Added
+
+- The `order-tracking` guide and the generated client snippet cover order reviews (API 0.7.0): `getOrderReview`, `rateOrder`, `getReviewByCode` and `rateByCode`, with the `ReviewForm` and `ReviewRequest` types. A review is private to the store; the buyer rates 1 to 5 stars after delivery.
+
+## [0.5.0] - 2026-12-14
+
+### Added
+
+- The `StoreProfile` types (`get_store`'s answer and the generated client) have the optional `banners`: the home-page banners of the store that are showing now, in order (API 0.6.0; older APIs omit it). The `design-checklist` guide explains how to draw them: a carousel before the products, the wide and the phone picture, text and button over the picture (or the picture as the link), and the link as an https address (new tab) or a page of the store.
+
 ## [0.4.1] - 2026-12-12
 
 ### Changed

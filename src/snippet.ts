@@ -28,6 +28,23 @@ export interface StoreProfile {
   onlinePayments?: boolean;
   /** The owner's chosen design tokens (palette, fonts, layout presets, hero texts), or null for the default look */
   theme: StoreTheme | null;
+  /** Home banners that are showing now, in display order; show them before the products. Older APIs omit it */
+  banners?: StoreBanner[];
+}
+
+/** A home banner. Draw imageUrl (wide screens) or mobileImageUrl (phones) as a cover image. With a title, draw the text and the button over it (tone: dark = light text over a dark picture; position: the side of the text). Without text the picture already carries it: the whole banner is the link, named by alt. A link with no ctaLabel also makes the whole banner the link */
+export interface StoreBanner {
+  id: string;
+  imageUrl: string;
+  mobileImageUrl: string | null;
+  alt: string;
+  title: string | null;
+  text: string | null;
+  ctaLabel: string | null;
+  /** An https address (open in a new tab), or a page of the store such as /perfumes; null: not clickable */
+  link: string | null;
+  tone: 'dark' | 'light';
+  position: 'left' | 'right';
 }
 
 export interface StoreTheme {
@@ -133,6 +150,21 @@ export interface CheckoutResult {
   paymentIssue: 'not_available' | 'gateway_error' | null;
   /** False: the store has no payment gateway (checkoutUrl is null, paymentIssue is not_available): show the order as "em verificação", the store will get in touch to arrange the payment. Older APIs omit it: treat missing as true */
   onlinePayments?: boolean;
+}
+
+export interface ReviewRequest {
+  /** Stars, a whole number from 1 to 5 */
+  rating: number;
+  /** Plain text up to 1000 characters; blank or null means no comment */
+  comment?: string | null;
+}
+
+export interface ReviewForm {
+  store: { name: string; slug: string };
+  reference: string;
+  /** False until something was delivered (and always for a cancelled order) */
+  canReview: boolean;
+  review: { rating: number; comment: string | null; updatedAt: string } | null;
 }
 
 export interface PublicOrder {
@@ -279,6 +311,25 @@ export function getOrder(token: string): Promise<PublicOrder> {
 
 export function createPaymentLink(token: string): Promise<{ checkoutUrl: string | null }> {
   return request<{ checkoutUrl: string | null }>('/v1/public/orders/' + encodeURIComponent(token) + '/payment-link', { method: 'POST', body: {} });
+}
+
+/** Whether the order can be rated yet (it was delivered) and what the buyer already said. */
+export function getOrderReview(token: string): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/orders/' + encodeURIComponent(token) + '/review');
+}
+
+/** Rates the order, or replaces the earlier review (one per order). 422: not delivered yet. */
+export function rateOrder(token: string, input: ReviewRequest): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/orders/' + encodeURIComponent(token) + '/review', { method: 'POST', body: input });
+}
+
+/** The same, from the code of the review link the store sends after delivery: <store address>/avaliar/<code> */
+export function getReviewByCode(code: string): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/reviews/' + encodeURIComponent(code));
+}
+
+export function rateByCode(code: string, input: ReviewRequest): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/reviews/' + encodeURIComponent(code), { method: 'POST', body: input });
 }
 
 export function formatBRL(cents: number): string {
