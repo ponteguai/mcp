@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-12-14
+
+### Added
+
+- The `order-tracking` guide and the generated client snippet cover order reviews (API 0.7.0): `getOrderReview`, `rateOrder`, `getReviewByCode` and `rateByCode`, with the `ReviewForm` and `ReviewRequest` types. A review is private to the store; the buyer rates 1 to 5 stars after delivery.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added

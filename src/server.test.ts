@@ -150,6 +150,7 @@ describe('storefront MCP server', () => {
     assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /lookupPostalCode\(\)/);
     assert.match(checkout.text, /onlinePayments[\s\S]*"Pagar"[\s\S]*"Fazer pedido"[\s\S]*never offer a payment link[\s\S]*em verificação[\s\S]*treat missing as true/);
     assert.match((await call(client, 'get_integration_guide', { topic: 'order-tracking' })).text, /onlinePayments: false[\s\S]*pending_payment[\s\S]*em verificação/);
+    assert.match((await call(client, 'get_integration_guide', { topic: 'order-tracking' })).text, /\*\*Reviews\*\*[\s\S]*\/v1\/public\/orders\/\{token\}\/review[\s\S]*\/avaliar\/<code>[\s\S]*never as HTML/);
     assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /onlinePayments: false[\s\S]*"Fazer pedido"[\s\S]*em verificação/);
     assert.match((await call(client, 'get_integration_guide', { topic: 'design-checklist' })).text, /Home banners[\s\S]*mobileImageUrl[\s\S]*whole banner the link[\s\S]*rel="noopener noreferrer"/);
     assert.match((await call(client, 'get_integration_guide')).text, /Never invent products/);

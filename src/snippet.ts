@@ -152,6 +152,21 @@ export interface CheckoutResult {
   onlinePayments?: boolean;
 }
 
+export interface ReviewRequest {
+  /** Stars, a whole number from 1 to 5 */
+  rating: number;
+  /** Plain text up to 1000 characters; blank or null means no comment */
+  comment?: string | null;
+}
+
+export interface ReviewForm {
+  store: { name: string; slug: string };
+  reference: string;
+  /** False until something was delivered (and always for a cancelled order) */
+  canReview: boolean;
+  review: { rating: number; comment: string | null; updatedAt: string } | null;
+}
+
 export interface PublicOrder {
   reference: string;
   status: CheckoutResult['status'];
@@ -296,6 +311,25 @@ export function getOrder(token: string): Promise<PublicOrder> {
 
 export function createPaymentLink(token: string): Promise<{ checkoutUrl: string | null }> {
   return request<{ checkoutUrl: string | null }>('/v1/public/orders/' + encodeURIComponent(token) + '/payment-link', { method: 'POST', body: {} });
+}
+
+/** Whether the order can be rated yet (it was delivered) and what the buyer already said. */
+export function getOrderReview(token: string): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/orders/' + encodeURIComponent(token) + '/review');
+}
+
+/** Rates the order, or replaces the earlier review (one per order). 422: not delivered yet. */
+export function rateOrder(token: string, input: ReviewRequest): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/orders/' + encodeURIComponent(token) + '/review', { method: 'POST', body: input });
+}
+
+/** The same, from the code of the review link the store sends after delivery: <store address>/avaliar/<code> */
+export function getReviewByCode(code: string): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/reviews/' + encodeURIComponent(code));
+}
+
+export function rateByCode(code: string, input: ReviewRequest): Promise<ReviewForm> {
+  return request<ReviewForm>('/v1/public/reviews/' + encodeURIComponent(code), { method: 'POST', body: input });
 }
 
 export function formatBRL(cents: number): string {

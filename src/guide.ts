@@ -84,7 +84,8 @@ Pricing:
 - If the order is still \`pending_payment\`, \`onlinePayments\` is not false and there is no link (or it expired), \`POST /v1/public/orders/{token}/payment-link\` returns a new \`{ checkoutUrl }\` (422 when the order is not waiting for payment).
 - Build the tracking page as \`/orders/<token>\` (or a query parameter) on the store's own site, so the buyer can bookmark it. The token is a secret: treat the URL as private.
 - Unknown tokens return 404. Do not reveal whether an order exists beyond that.
-- Orders do not auto-refresh: add a "refresh" button or poll gently (not more than every 30 s).`,
+- Orders do not auto-refresh: add a "refresh" button or poll gently (not more than every 30 s).
+- **Reviews**: once an order is delivered the buyer can rate it (1 to 5 stars and an optional comment of up to 1000 characters; one review per order, rating again replaces it). On the tracking page call \`GET /v1/public/orders/{token}/review\`, which returns \`{ store, reference, canReview, review }\`: when \`canReview\` is true show the form (and, when \`review\` is set, what they said with a way to change it), otherwise say they can rate after the delivery. Send it with \`POST /v1/public/orders/{token}/review\` and \`{ rating, comment }\` (400 for a bad value, 422 before the delivery). The store also e-mails and WhatsApps the buyer a link to \`<store address>/avaliar/<code>\` a day after the delivery: build that route too, with \`GET\` and \`POST /v1/public/reviews/{code}\` (same shapes; an unknown or altered code is a 404), a page with no indexing and no referrer. Show comments as text, never as HTML. Reviews are only read by the store owner in the dashboard: there is no public list.`,
 
   deployment: `# Where the page can run (CORS)
 
